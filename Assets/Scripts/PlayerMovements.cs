@@ -4,13 +4,15 @@ public class PlayerMovements : MonoBehaviour
 {
     [SerializeField] private float speed = 500f;
     [SerializeField] private float jumpForce = 18f;
+    private int maxJumpCount = 2;
     private float directionX;
     Rigidbody2D rb2d;
     BoxCollider2D boxCollider2d;
     [SerializeField] private LayerMask groundMask;
     SpriteRenderer spriteRenderer;
     Animator animator;
-    private enum MovementState {idle, run, jump, fall}
+    private enum MovementState {idle, run, jump, fall, double_jump}
+    private int jumpCount = 0;
 
     void Start()
     {
@@ -25,9 +27,15 @@ public class PlayerMovements : MonoBehaviour
     {
         directionX = Input.GetAxisRaw("Horizontal");
 
-        if(Input.GetKeyDown(KeyCode.Space) && isGrounded())
+        if (isGrounded() && rb2d.linearVelocity.y <= 0.01f)
+        {
+            jumpCount = 0; // Reset jump count when grounded
+        }
+
+        if (Input.GetKeyDown(KeyCode.Space) && jumpCount < maxJumpCount)
         {
             rb2d.linearVelocity = new Vector3(rb2d.linearVelocity.x, jumpForce, 0f);
+            jumpCount++;
         }
 
         HandleAnimation();
@@ -68,6 +76,22 @@ public class PlayerMovements : MonoBehaviour
         else if(rb2d.linearVelocity.y < -.1f)
         {
             state = MovementState.fall;
+        }
+
+        if (rb2d.linearVelocity.y > .1f)
+        {
+            if (jumpCount >= 2)
+            {
+                state = MovementState.double_jump;   
+            }
+            else
+            {
+                state = MovementState.jump; 
+            }
+        }
+        else if (rb2d.linearVelocity.y < -.1f)
+        {
+            state = MovementState.fall;              
         }
 
         animator.SetInteger("state", (int)state);
